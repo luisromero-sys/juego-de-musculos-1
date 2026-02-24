@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BodyQuest: Muscle Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap');
+
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --dark: #0f172a;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--dark);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .cyber-font { font-family: 'Orbitron', sans-serif; }
+
+        .muscle-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border: 1px solid rgba(0, 242, 254, 0.1);
+            overflow: hidden;
+        }
+
+        .muscle-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.3);
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .wrong-answer { animation: pulse-red 0.5s infinite; }
+        
+        .correct-answer {
+            border-color: #10b981 !important;
+            background-color: rgba(16, 185, 129, 0.2) !important;
+        }
+
+        #q-img {
+            object-position: center 20%;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navegación -->
+    <nav class="p-6 border-b border-slate-800 bg-slate-900/50 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="cyber-font text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+                BODYQUEST
+            </h1>
+            <div class="flex items-center space-x-6">
+                <div class="text-right">
+                    <p class="text-xs text-slate-400 uppercase tracking-widest">Puntuación</p>
+                    <p id="score-display" class="cyber-font text-xl text-cyan-400">0</p>
+                </div>
+                <div id="timer-container" class="hidden text-right">
+                    <p class="text-xs text-slate-400 uppercase tracking-widest">Tiempo</p>
+                    <p id="timer-display" class="cyber-font text-xl text-red-400">15</p>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-grow p-4 md:p-8 max-w-6xl mx-auto w-full">
+        
+        <!-- Pantalla de Inicio -->
+        <section id="start-screen" class="text-center py-12">
+            <div class="mb-8">
+                <div class="relative inline-block">
+                    <i class="fas fa-microchip text-6xl text-cyan-400 mb-4 animate-pulse"></i>
+                </div>
+                <h2 class="text-4xl font-bold mb-4 cyber-font">Base de Datos Actualizada</h2>
+                <p class="text-slate-400 max-w-lg mx-auto text-lg">
+                    Hemos añadido 20 nuevos grupos musculares y ejercicios. Identifica el área resaltada en las imágenes reales.
+                </p>
+            </div>
+            <button onclick="startGame()" class="cyber-font bg-cyan-500 hover:bg-cyan-400 text-slate-900 px-10 py-5 rounded-full text-xl font-bold transition-transform active:scale-95 shadow-lg shadow-cyan-500/40">
+                INICIAR DESAFÍO ELITE
+            </button>
+        </section>
+
+        <!-- Pantalla de Juego -->
+        <section id="game-screen" class="hidden space-y-6">
+            <div class="bg-slate-800/50 p-6 rounded-2xl border border-slate-700 shadow-2xl">
+                <div id="main-question-image" class="w-full h-64 md:h-96 rounded-xl mb-6 bg-slate-700 overflow-hidden relative">
+                    <div class="absolute inset-0 flex items-center justify-center text-slate-500">
+                        <i class="fas fa-spinner fa-spin text-3xl"></i>
+                    </div>
+                    <img id="q-img" src="" class="w-full h-full object-cover relative z-10 opacity-0 transition-opacity duration-500" onload="this.style.opacity='1'">
+                </div>
+                
+                <h3 id="question-text" class="text-2xl text-center font-bold mb-8 text-white">¿Qué músculo se resalta en la imagen?</h3>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="options-container">
+                    <!-- Opciones dinámicas -->
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center">
+                <div class="w-full bg-slate-700 h-3 rounded-full overflow-hidden mb-2">
+                    <div id="progress-bar" class="progress-bar bg-gradient-to-r from-blue-500 to-cyan-400 h-full" style="width: 0%"></div>
+                </div>
+                <p class="text-slate-500 text-sm font-bold uppercase tracking-widest">Pregunta <span id="current-q">1</span> de 10</p>
+            </div>
+        </section>
+
+        <!-- Pantalla de Resultados -->
+        <section id="result-screen" class="hidden text-center py-12">
+            <h2 class="text-5xl font-bold mb-2 cyber-font text-white">MISION COMPLETADA</h2>
+            <div class="text-8xl my-10" id="final-emoji">🏆</div>
+            <p class="text-3xl mb-4">Puntuación: <span id="final-score" class="text-cyan-400 font-bold">0</span></p>
+            <div id="feedback-text" class="text-slate-400 mb-10 text-xl max-w-md mx-auto"></div>
+            <button onclick="restartGame()" class="bg-transparent border-2 border-cyan-500 text-cyan-500 hover:bg-cyan-500 hover:text-slate-900 px-10 py-4 rounded-full font-bold transition-all text-lg cyber-font">
+                REINICIAR SISTEMA
+            </button>
+        </section>
+
+    </main>
+
+    <footer class="p-8 text-center text-slate-600 border-t border-slate-800/50">
+        <p>© 2024 BodyQuest - Base de datos: 28 Grupos Musculares</p>
+    </footer>
+
+    <script>
+        const muscleData = [
+            // Originales + 20 nuevas imágenes de alta calidad
+            { id: 'pectoral', name: 'Pectorales', img: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=800' },
+            { id: 'biceps', name: 'Bíceps', img: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=800' },
+            { id: 'cuadriceps', name: 'Cuádriceps', img: 'https://images.unsplash.com/photo-1434608519344-49d77a699e1d?auto=format&fit=crop&w=800' },
+            { id: 'dorsales', name: 'Dorsales', img: 'https://images.unsplash.com/photo-1605296867304-46d5465a13f1?auto=format&fit=crop&w=800' },
+            { id: 'gluteos', name: 'Glúteos', img: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?auto=format&fit=crop&w=800' },
+            { id: 'abdominales', name: 'Abdominales', img: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=800' },
+            { id: 'triceps', name: 'Tríceps', img: 'https://images.unsplash.com/photo-1532029831909-d441f2848941?auto=format&fit=crop&w=800' },
+            { id: 'deltoides', name: 'Deltoides', img: 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=800' },
+            // NUEVOS
+            { id: 'trapecio', name: 'Trapecios', img: 'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?auto=format&fit=crop&w=800' },
+            { id: 'isquiotibiales', name: 'Isquiotibiales', img: 'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=800' },
+            { id: 'gemelos', name: 'Gemelos', img: 'https://images.unsplash.com/photo-1590556409491-0559328397c5?auto=format&fit=crop&w=800' },
+            { id: 'antebrazos', name: 'Antebrazos', img: 'https://images.unsplash.com/photo-1616803689943-5601631c7fec?auto=format&fit=crop&w=800' },
+            { id: 'lumbares', name: 'Lumbares', img: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800' },
+            { id: 'oblicuos', name: 'Oblicuos', img: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=800' },
+            { id: 'serratos', name: 'Serratos', img: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=800' },
+            { id: 'aductor', name: 'Aductores', img: 'https://images.unsplash.com/photo-1591948971351-71f291135632?auto=format&fit=crop&w=800' },
+            { id: 'supraespinoso', name: 'Manguito Rotador', img: 'https://images.unsplash.com/photo-1597452485669-2c7bb5fef90d?auto=format&fit=crop&w=800' },
+            { id: 'soleo', name: 'Sóleo', img: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=800' },
+            { id: 'erectores', name: 'Erectores Espinales', img: 'https://images.unsplash.com/photo-1593079831268-3381b0db4a77?auto=format&fit=crop&w=800' },
+            { id: 'braquial', name: 'Braquial', img: 'https://images.unsplash.com/photo-1593079831091-44e1adcc3fe1?auto=format&fit=crop&w=800' },
+            { id: 'cuadrado', name: 'Cuadrado Lumbar', img: 'https://images.unsplash.com/photo-1590477949158-90e1f746814c?auto=format&fit=crop&w=800' },
+            { id: 'tibial', name: 'Tibial Anterior', img: 'https://images.unsplash.com/photo-1614928228253-dc09cbc3b11c?auto=format&fit=crop&w=800' },
+            { id: 'vasto_medial', name: 'Vasto Medial', img: 'https://images.unsplash.com/photo-1606902960294-683935651152?auto=format&fit=crop&w=800' },
+            { id: 'infraespinoso', name: 'Infraespinoso', img: 'https://images.unsplash.com/photo-1594737626072-80bba9564244?auto=format&fit=crop&w=800' },
+            { id: 'tensor', name: 'Tensor de la Fascia Lata', img: 'https://images.unsplash.com/photo-1549476464-37392f71755a?auto=format&fit=crop&w=800' },
+            { id: 'serrato_ant', name: 'Serrato Anterior', img: 'https://images.unsplash.com/photo-1517130591727-d997c5c88638?auto=format&fit=crop&w=800' },
+            { id: 'coracobraquial', name: 'Coracobraquial', img: 'https://images.unsplash.com/photo-1598971639058-fab3c0ca4bac?auto=format&fit=crop&w=800' },
+            { id: 'pectineo', name: 'Pectíneo', img: 'https://images.unsplash.com/photo-1597076545399-9689622f987c?auto=format&fit=crop&w=800' }
+        ];
+
+        let score = 0;
+        let currentQuestionIndex = 0;
+        let timer;
+        let timeLeft = 15;
+        let gameQuestions = [];
+        let canAnswer = true;
+        const totalQuestions = 10; // Ahora el juego tiene 10 preguntas por ronda de la base de datos
+
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionImg = document.getElementById('q-img');
+        const optionsContainer = document.getElementById('options-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerContainer = document.getElementById('timer-container');
+        const progressBar = document.getElementById('progress-bar');
+        const currentQDisplay = document.getElementById('current-q');
+
+        function startGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            // Barajamos toda la base de datos y tomamos 10
+            gameQuestions = [...muscleData].sort(() => Math.random() - 0.5).slice(0, totalQuestions);
+            
+            updateScore();
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            timerContainer.classList.remove('hidden');
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= gameQuestions.length) {
+                endGame();
+                return;
+            }
+
+            canAnswer = true;
+            const currentMuscle = gameQuestions[currentQuestionIndex];
+            
+            questionImg.style.opacity = '0';
+            questionImg.src = currentMuscle.img;
+            
+            let options = [currentMuscle];
+            while (options.length < 4) {
+                let randomM = muscleData[Math.floor(Math.random() * muscleData.length)];
+                if (!options.find(o => o.id === randomM.id)) {
+                    options.push(randomM);
+                }
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            optionsContainer.innerHTML = '';
+            options.forEach(opt => {
+                const card = document.createElement('div');
+                card.className = 'muscle-card bg-slate-900 rounded-xl text-center border-slate-700 p-4 flex flex-col items-center justify-center';
+                card.innerHTML = `
+                    <div class="w-12 h-12 bg-slate-800 rounded-full flex items-center justify-center mb-3 text-cyan-400">
+                        <i class="fas fa-microchip"></i>
+                    </div>
+                    <p class="font-bold uppercase text-xs tracking-wider">${opt.name}</p>
+                `;
+                card.onclick = () => checkAnswer(opt.id, currentMuscle.id, card);
+                optionsContainer.appendChild(card);
+            });
+
+            currentQDisplay.innerText = currentQuestionIndex + 1;
+            progressBar.style.width = `${(currentQuestionIndex / totalQuestions) * 100}%`;
+            resetTimer();
+        }
+
+        function checkAnswer(selectedId, correctId, element) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            clearInterval(timer);
+
+            if (selectedId === correctId) {
+                const timeBonus = timeLeft * 10;
+                score += 100 + timeBonus;
+                element.classList.add('correct-answer');
+                updateScore();
+            } else {
+                element.classList.add('wrong-answer', 'border-red-500');
+                Array.from(optionsContainer.children).forEach(child => {
+                    const correctName = muscleData.find(m => m.id === correctId).name.toUpperCase();
+                    if (child.innerText.includes(correctName)) {
+                        child.classList.add('border-green-500', 'bg-green-500/10');
+                    }
+                });
+                score = Math.max(0, score - 50);
+                updateScore();
+            }
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+            }, 1200);
+        }
+
+        function updateScore() {
+            scoreDisplay.innerText = Math.floor(score);
+        }
+
+        function resetTimer() {
+            clearInterval(timer);
+            timeLeft = 15;
+            timerDisplay.innerText = timeLeft;
+            timerDisplay.classList.remove('text-red-500', 'animate-pulse');
+            
+            timer = setInterval(() => {
+                timeLeft--;
+                timerDisplay.innerText = timeLeft;
+                if (timeLeft <= 5) {
+                    timerDisplay.classList.add('text-red-500', 'animate-pulse');
+                }
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    if (canAnswer) {
+                        currentQuestionIndex++;
+                        loadQuestion();
+                    }
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(timer);
+            gameScreen.classList.add('hidden');
+            timerContainer.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = Math.floor(score);
+            
+            let feedback = "";
+            let emoji = "🏆";
+            if (score > 1500) {
+                feedback = "¡Nivel Biomecánico! Has descifrado casi toda la base de datos.";
+                emoji = "🧬";
+            } else if (score > 800) {
+                feedback = "¡Muy buen rendimiento! Tu precisión anatómica es alta.";
+                emoji = "🦾";
+            } else {
+                feedback = "Sigue analizando. La perfección requiere más escaneos de datos.";
+                emoji = "💾";
+            }
+            
+            document.getElementById('feedback-text').innerText = feedback;
+            document.getElementById('final-emoji').innerText = emoji;
+        }
+
+        function restartGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
